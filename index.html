@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C / Day — Learn C One Concept at a Time</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --card: #161616;
+    --border: #222222;
+    --accent: #e8ff47;
+    --accent2: #ff6b35;
+    --muted: #444;
+    --text: #e8e8e8;
+    --dim: #888;
+    --green: #4ade80;
+    --red: #f87171;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(255,255,255,0.012) 2px,
+      rgba(255,255,255,0.012) 4px
+    );
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: rgba(10,10,10,0.95);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 4px;
+    color: var(--accent);
+  }
+
+  .logo span { color: var(--dim); }
+
+  .streak-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+  }
+
+  .streak-badge .fire { font-size: 16px; }
+  .streak-num { color: var(--accent); font-weight: 700; }
+
+  /* Hero */
+  .hero {
+    padding: 60px 40px 40px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .day-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent2);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .concept-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 8vw, 80px);
+    line-height: 1;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+  }
+
+  .concept-title .highlight { color: var(--accent); }
+
+  .concept-desc {
+    color: var(--dim);
+    font-size: 16px;
+    line-height: 1.7;
+    max-width: 600px;
+    font-weight: 300;
+  }
+
+  /* Main layout */
+  .main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 40px 80px;
+    display: grid;
+    gap: 20px;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .card-header .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .card-header .dot.orange { background: var(--accent2); }
+  .card-header .dot.green { background: var(--green); }
+
+  .card-body { padding: 24px; }
+
+  /* Code block */
+  .code-block {
+    background: #0d0d0d;
+    border: 1px solid #1e1e1e;
+    border-radius: 4px;
+    padding: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    overflow-x: auto;
+    position: relative;
+  }
+
+  .code-block .kw { color: #ff6b9d; }
+  .code-block .fn { color: #79c0ff; }
+  .code-block .str { color: #a5d6a7; }
+  .code-block .num { color: #ffcc80; }
+  .code-block .cmt { color: #555; font-style: italic; }
+  .code-block .type { color: #ce93d8; }
+  .code-block .inc { color: #80cbc4; }
+  .code-block .op { color: var(--accent); }
+
+  .copy-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--dim);
+    padding: 4px 10px;
+    border-radius: 3px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* Concepts */
+  .concept-point {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 16px;
+    align-items: flex-start;
+  }
+
+  .concept-point:last-child { margin-bottom: 0; }
+
+  .concept-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(232,255,71,0.08);
+    border: 1px solid rgba(232,255,71,0.2);
+    width: 24px; height: 24px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 3px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .concept-text {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text);
+  }
+
+  .concept-text code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    background: rgba(255,255,255,0.06);
+    padding: 1px 6px;
+    border-radius: 3px;
+    color: var(--accent2);
+  }
+
+  /* Challenge */
+  .challenge-box {
+    background: rgba(232,255,71,0.04);
+    border: 1px solid rgba(232,255,71,0.15);
+    border-radius: 4px;
+    padding: 20px;
+  }
+
+  .challenge-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .challenge-text {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--dim);
+    margin-bottom: 16px;
+  }
+
+  .challenge-text strong { color: var(--text); }
+
+  /* Answer area */
+  .answer-area {
+    width: 100%;
+    background: #0d0d0d;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    min-height: 160px;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.7;
+  }
+
+  .answer-area:focus {
+    border-color: rgba(232,255,71,0.3);
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    font-weight: 700;
+  }
+  .btn-primary:hover { background: #d4eb00; transform: translateY(-1px); }
+
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--dim);
+  }
+  .btn-secondary:hover { border-color: var(--dim); color: var(--text); }
+
+  /* Feedback */
+  .feedback-box {
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: 4px;
+    font-size: 14px;
+    line-height: 1.7;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .feedback-box.show { display: block; }
+  .feedback-box.loading {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    color: var(--dim);
+  }
+  .feedback-box.success {
+    background: rgba(74,222,128,0.06);
+    border: 1px solid rgba(74,222,128,0.2);
+    color: var(--green);
+  }
+  .feedback-box.error {
+    background: rgba(248,113,113,0.06);
+    border: 1px solid rgba(248,113,113,0.2);
+    color: var(--red);
+  }
+  .feedback-box.info {
+    background: rgba(232,255,71,0.04);
+    border: 1px solid rgba(232,255,71,0.15);
+    color: var(--text);
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+
+  .progress-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--dim);
+    white-space: nowrap;
+  }
+
+  .progress-track {
+    flex: 1;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  /* Day selector */
+  .day-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+    gap: 6px;
+  }
+
+  .day-pill {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--dim);
+    transition: all 0.15s;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .day-pill:hover { border-color: var(--accent); color: var(--accent); }
+  .day-pill.active { border-color: var(--accent); background: rgba(232,255,71,0.08); color: var(--accent); }
+  .day-pill.done { border-color: var(--green); background: rgba(74,222,128,0.06); color: var(--green); }
+  .day-pill .check { font-size: 9px; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Thinking dots */
+  .thinking::after {
+    content: '...';
+    animation: dots 1.2s infinite;
+  }
+  @keyframes dots {
+    0%, 20% { content: '.'; }
+    40% { content: '..'; }
+    60%, 100% { content: '...'; }
+  }
+
+  .tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 2px;
+    margin-right: 6px;
+    letter-spacing: 1px;
+  }
+  .tag-beginner { background: rgba(79,195,247,0.1); color: #4fc3f7; border: 1px solid rgba(79,195,247,0.2); }
+  .tag-intermediate { background: rgba(255,183,77,0.1); color: #ffb74d; border: 1px solid rgba(255,183,77,0.2); }
+
+  @media (max-width: 600px) {
+    header, .hero, .main { padding-left: 20px; padding-right: 20px; }
+    .hero { padding-top: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">C <span>/</span> DAY</div>
+  <div class="streak-badge">
+    <span class="fire">⚡</span>
+    <span class="streak-num" id="streakNum">0</span>
+    <span style="color:var(--dim)">day streak</span>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="day-label" id="dayLabel">Day 01 · Foundations</div>
+  <h1 class="concept-title" id="conceptTitle">
+    Hello,<br><span class="highlight" id="conceptHighlight">World</span>
+  </h1>
+  <p class="concept-desc" id="conceptDesc">Your first C program. Understanding the anatomy of a C file, how compilation works, and why printf is your best friend right now.</p>
+</div>
+
+<div class="main">
+
+  <!-- Progress -->
+  <div class="card">
+    <div class="card-header"><div class="dot"></div>Your Progress</div>
+    <div class="card-body">
+      <div class="progress-wrap">
+        <span class="progress-label">Day <span id="currentDayNum">1</span> / 30</span>
+        <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:3.3%"></div></div>
+        <span class="progress-label" id="progressPct">3%</span>
+      </div>
+      <div class="day-grid" id="dayGrid"></div>
+    </div>
+  </div>
+
+  <!-- Theory -->
+  <div class="card">
+    <div class="card-header"><div class="dot orange"></div>The Concept</div>
+    <div class="card-body" id="theoryBody">
+      <!-- filled by JS -->
+    </div>
+  </div>
+
+  <!-- Code Example -->
+  <div class="card">
+    <div class="card-header"><div class="dot"></div>Working Example</div>
+    <div class="card-body">
+      <div class="code-block" id="codeBlock">
+        <button class="copy-btn" onclick="copyCode()">COPY</button>
+        <!-- filled by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Challenge -->
+  <div class="card">
+    <div class="card-header"><div class="dot orange"></div>Daily Challenge</div>
+    <div class="card-body">
+      <div class="challenge-box">
+        <div class="challenge-title">⚔ Your Mission</div>
+        <div class="challenge-text" id="challengeText"><!-- filled by JS --></div>
+      </div>
+      <br>
+      <textarea class="answer-area" id="answerArea" placeholder="// Paste your C code here or describe your approach...&#10;// I'll review it and give you feedback!"></textarea>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="checkAnswer()">Review My Code →</button>
+        <button class="btn btn-secondary" onclick="getHint()">Get a Hint</button>
+        <button class="btn btn-secondary" onclick="markDone()">Mark Complete ✓</button>
+      </div>
+      <div class="feedback-box" id="feedbackBox"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const CURRICULUM = [
+  {
+    day: 1,
+    category: "Foundations",
+    title: "Hello, World",
+    highlight: "World",
+    desc: "Your first C program. Understanding the anatomy of a C file, how compilation works, and why printf is your best friend right now.",
+    tag: "beginner",
+    theory: [
+      { text: "Every C program needs a <code>main()</code> function — this is where execution begins. Think of it as the front door." },
+      { text: "<code>#include &lt;stdio.h&gt;</code> is a header file that gives you access to input/output functions like <code>printf</code>." },
+      { text: "<code>printf()</code> prints text to the terminal. The <code>\\n</code> at the end is a newline — like pressing Enter." },
+      { text: "<code>return 0;</code> tells the OS your program finished successfully. Non-zero means something went wrong." },
+    ],
+    code: `<span class="inc">#include &lt;stdio.h&gt;</span>
+
+<span class="type">int</span> <span class="fn">main</span>() {
+    <span class="cmt">// printf sends text to the terminal</span>
+    <span class="fn">printf</span>(<span class="str">"Hello, World!\\n"</span>);
+
+    <span class="kw">return</span> <span class="num">0</span>;  <span class="cmt">// 0 = success</span>
+}`,
+    codeRaw: `#include <stdio.h>\n\nint main() {\n    printf("Hello, World!\\n");\n    return 0;\n}`,
+    challenge: `<strong>Modify the Hello World program</strong> to print your own name on the first line, and on the second line print: <strong>"I am learning C, one day at a time."</strong><br><br>Compile it and run it. If you can't run it locally, paste your code below and I'll verify it's correct.`
+  },
+  {
+    day: 2,
+    category: "Foundations",
+    title: "Variables &",
+    highlight: "Data Types",
+    desc: "C makes you declare what kind of data you're storing before you store it. Meet int, float, char and double.",
+    tag: "beginner",
+    theory: [
+      { text: "C is <strong>statically typed</strong> — you must declare a variable's type before using it. <code>int age = 25;</code>" },
+      { text: "<code>int</code> stores whole numbers (-2B to 2B). <code>float</code> stores decimals (less precise). <code>double</code> is like float but more precise." },
+      { text: "<code>char</code> stores a single character like <code>'A'</code>. Note: use single quotes for chars, double quotes for strings." },
+      { text: "Use <code>%d</code> to print int, <code>%f</code> for float, <code>%c</code> for char, <code>%s</code> for string in printf." },
+    ],
+    code: `<span class="inc">#include &lt;stdio.h&gt;</span>
+
+<span class="type">int</span> <span class="fn">main</span>() {
+    <span class="type">int</span>    age    <span class="op">=</span> <span class="num">25</span>;
+    <span class="type">float</span>  price  <span class="op">=</span> <span class="num">99.5</span>;
+    <span class="type">double</span> pi     <span class="op">=</span> <span class="num">3.14159265</span>;
+    <span class="type">char</span>   grade  <span class="op">=</span> <span class="str">'A'</span>;
+
+    <span class="fn">printf</span>(<span class="str">"Age: %d\\n"</span>, age);
+    <span class="fn">printf</span>(<span class="str">"Price: %.2f\\n"</span>, price);
+    <span class="fn">printf</span>(<span class="str">"Pi: %lf\\n"</span>, pi);
+    <span class="fn">printf</span>(<span class="str">"Grade: %c\\n"</span>, grade);
+
+    <span class="kw">return</span> <span class="num">0</span>;
+}`,
+    codeRaw: `#include <stdio.h>\n\nint main() {\n    int age = 25;\n    float price = 99.5;\n    double pi = 3.14159265;\n    char grade = 'A';\n    printf("Age: %d\\n", age);\n    printf("Price: %.2f\\n", price);\n    printf("Pi: %lf\\n", pi);\n    printf("Grade: %c\\n", grade);\n    return 0;\n}`,
+    challenge: `Declare variables to store: <strong>your age (int), your height in cm (float), your first initial (char), and the temperature today in Celsius (double)</strong>. Print all of them with appropriate labels. Bonus: print your height in both cm and meters (divide by 100.0).`
+  },
+  {
+    day: 3,
+    category: "Foundations",
+    title: "User",
+    highlight: "Input",
+    desc: "Programs that can't take input aren't very useful. scanf() is how you read from the keyboard in C.",
+    tag: "beginner",
+    theory: [
+      { text: "<code>scanf()</code> reads input from the user. It uses the same format specifiers as printf: <code>%d</code>, <code>%f</code>, <code>%c</code>." },
+      { text: "The <code>&</code> before a variable name is the address-of operator. <code>scanf</code> needs the memory address to store what the user types." },
+      { text: "For strings (<code>char[]</code>), you do NOT use <code>&</code> because the array name is already a pointer to memory." },
+      { text: "Be careful: <code>scanf(\"%c\")</code> can accidentally read a leftover newline. Use <code>\" %c\"</code> (space before %c) to skip whitespace." },
+    ],
+    code: `<span class="inc">#include &lt;stdio.h&gt;</span>
+
+<span class="type">int</span> <span class="fn">main</span>() {
+    <span class="type">int</span> age;
+    <span class="type">char</span> name[<span class="num">50</span>];
+
+    <span class="fn">printf</span>(<span class="str">"Enter your name: "</span>);
+    <span class="fn">scanf</span>(<span class="str">"%s"</span>, name);  <span class="cmt">// no & for arrays</span>
+
+    <span class="fn">printf</span>(<span class="str">"Enter your age: "</span>);
+    <span class="fn">scanf</span>(<span class="str">"%d"</span>, <span class="op">&</span>age); <span class="cmt">// & needed for int</span>
+
+    <span class="fn">printf</span>(<span class="str">"Hello %s, you are %d years old!\\n"</span>, name, age);
+
+    <span class="kw">return</span> <span class="num">0</span>;
+}`,
+    codeRaw: `#include <stdio.h>\n\nint main() {\n    int age;\n    char name[50];\n    printf("Enter your name: ");\n    scanf("%s", name);\n    printf("Enter your age: ");\n    scanf("%d", &age);\n    printf("Hello %s, you are %d years old!\\n", name, age);\n    return 0;\n}`,
+    challenge: `Build a <strong>simple calculator input</strong>: ask the user to enter two numbers (use float), then print their sum, difference, product, and quotient. Handle the case where the second number might be 0 (just print "Cannot divide by zero" for now — we'll learn proper conditions tomorrow).`
+  },
+  {
+    day: 4,
+    category: "Control Flow",
+    title: "if / else",
+    highlight: "Conditions",
+    desc: "Make your programs smart — teach them to make decisions based on what's true or false.",
+    tag: "beginner",
+    theory: [
+      { text: "<code>if (condition)</code> runs the block only if the condition is true (non-zero). Conditions use <code>==</code>, <code>!=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>." },
+      { text: "Common mistake: <code>=</code> is assignment, <code>==</code> is comparison. Writing <code>if (x = 5)</code> instead of <code>if (x == 5)</code> is a classic bug." },
+      { text: "<code>else if</code> chains multiple conditions. Only the first true branch runs. The final <code>else</code> is a catch-all." },
+      { text: "Logical operators: <code>&&</code> (AND), <code>||</code> (OR), <code>!</code> (NOT). Example: <code>if (age &gt; 18 && age &lt; 65)</code>" },
+    ],
+    code: `<span class="inc">#include &lt;stdio.h&gt;</span>
+
+<span class="type">int</span> <span class="fn">main</span>() {
+    <span class="type">int</span> score <span class="op">=</span> <span class="num">75</span>;
+
+    <span class="kw">if</span> (score <span class="op">>=</span> <span class="num">90</span>) {
+        <span class="fn">printf</span>(<span class="str">"Grade: A\\n"</span>);
+    } <span class="kw">else if</span> (score <span class="op">>=</span> <span class="num">75</span>) {
+        <span class="fn">printf</span>(<span class="str">"Grade: B\\n"</span>);
+    } <span class="kw">else if</span> (score <span class="op">>=</span> <span class="num">60</span>) {
+        <span class="fn">printf</span>(<span class="str">"Grade: C\\n"</span>);
+    } <span class="kw">else</span> {
+        <span class="fn">printf</span>(<span class="str">"Grade: F — study more!\\n"</span>);
+    }
+
+    <span class="kw">return</span> <span class="num">0</span>;
+}`,
+    codeRaw: `#include <stdio.h>\n\nint main() {\n    int score = 75;\n    if (score >= 90) {\n        printf("Grade: A\\n");\n    } else if (score >= 75) {\n        printf("Grade: B\\n");\n    } else if (score >= 60) {\n        printf("Grade: C\\n");\n    } else {\n        printf("Grade: F — study more!\\n");\n    }\n    return 0;\n}`,
+    challenge: `Fix the calculator from Day 3: take two floats and an operator character (<code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>) as input. Use if/else to perform the right operation. Handle division by zero properly this time.`
+  },
+  {
+    day: 5,
+    category: "Control Flow",
+    title: "Loops —",
+    highlight: "for & while",
+    desc: "The power to repeat. Learn the two main loop types, when to use each, and how to avoid infinite loops.",
+    tag: "beginner",
+    theory: [
+      { text: "<code>for</code> loops are best when you know how many times to repeat. Syntax: <code>for (init; condition; update)</code>" },
+      { text: "<code>while</code> loops repeat as long as a condition is true — best when you don't know count upfront." },
+      { text: "<code>break</code> exits a loop immediately. <code>continue</code> skips the current iteration and goes to the next." },
+      { text: "The <code>do-while</code> loop runs the body at least once, then checks the condition. Useful for menus." },
+    ],
+    code: `<span class="inc">#include &lt;stdio.h&gt;</span>
+
+<span class="type">int</span> <span class="fn">main</span>() {
+    <span class="cmt">// for loop: count 1 to 5</span>
+    <span class="kw">for</span> (<span class="type">int</span> i <span class="op">=</span> <span class="num">1</span>; i <span class="op">&lt;=</span> <span class="num">5</span>; i<span class="op">++</span>) {
+        <span class="fn">printf</span>(<span class="str">"%d "</span>, i);
+    }
+    <span class="fn">printf</span>(<span class="str">"\\n"</span>);
+
+    <span class="cmt">// while loop: sum until > 20</span>
+    <span class="type">int</span> sum <span class="op">=</span> <span class="num">0</span>, n <span class="op">=</span> <span class="num">1</span>;
+    <span class="kw">while</span> (sum <span class="op">&lt;=</span> <span class="num">20</span>) {
+        sum <span class="op">+=</span> n<span class="op">++</span>;
+    }
+    <span class="fn">printf</span>(<span class="str">"Sum exceeded 20 at: %d\\n"</span>, sum);
+
+    <span class="kw">return</span> <span class="num">0</span>;
+}`,
+    codeRaw: `#include <stdio.h>\n\nint main() {\n    for (int i = 1; i <= 5; i++) {\n        printf("%d ", i);\n    }\n    printf("\\n");\n    int sum = 0, n = 1;\n    while (sum <= 20) {\n        sum += n++;\n    }\n    printf("Sum exceeded 20 at: %d\\n", sum);\n    return 0;\n}`,
+    challenge: `Write a program that prints the <strong>multiplication table (1–10) for a number entered by the user</strong>. Example: user enters 7, output shows 7×1=7, 7×2=14... 7×10=70. Bonus: use nested loops to print the entire multiplication table (1–10 × 1–10).`
+  },
+  {
+    day: 6,
+    category: "Foundations",
+    title: "Functions —",
+    highlight: "Reusable Code",
+    desc: "Stop repeating yourself. Functions are named, reusable blocks of logic — the backbone of every real C program.",
+    tag: "beginner",
+    theory: [
+      { text: "A function is declared with: <code>returnType functionName(params)</code>. Functions must be declared before they're used (or use a prototype)." },
+      { text: "C is <strong>pass by value</strong> — functions get a copy of arguments, not the originals. Changes inside don't affect outside variables." },
+      { text: "A <code>void</code> function returns nothing. Functions that return values use <code>return value;</code>" },
+      { text: "Function prototypes at the top tell the compiler about a function before its full definition. Format: <code>int add(int, int);</code>" },
+    ],
+    code: `<span class="inc">#include &lt;stdio.h&gt;</span>
+
+<span class="cmt">// prototype — declared before main</span>
+<span class="type">int</span> <span class="fn">add</span>(<span class="type">int</span> a, <span class="type">int</span> b);
+<span class="type">void</span> <span class="fn">greet</span>(<span class="type">char</span> name[]);
+
+<span class="type">int</span> <span class="fn">main</span>() {
+    <span class="fn">greet</span>(<span class="str">"Karan"</span>);
+    <span class="type">int</span> result <span class="op">=</span> <span class="fn">add</span>(<span class="num">10</span>, <span class="num">25</span>);
+    <span class="fn">printf</span>(<span class="str">"10 + 25 = %d\\n"</span>, result);
+    <span class="kw">return</span> <span class="num">0</span>;
+}
+
+<span class="type">void</span> <span class="fn">greet</span>(<span class="type">char</span> name[]) {
+    <span class="fn">printf</span>(<span class="str">"Hello, %s!\\n"</span>, name);
+}
+
+<span class="type">int</span> <span class="fn">add</span>(<span class="type">int</span> a, <span class="type">int</span> b) {
+    <span class="kw">return</span> a <span class="op">+</span> b;
+}`,
+    codeRaw: `#include <stdio.h>\nint add(int a, int b);\nvoid greet(char name[]);\n\nint main() {\n    greet("Karan");\n    int result = add(10, 25);\n    printf("10 + 25 = %d\\n", result);\n    return 0;\n}\n\nvoid greet(char name[]) {\n    printf("Hello, %s!\\n", name);\n}\n\nint add(int a, int b) {\n    return a + b;\n}`,
+    challenge: `Refactor your Day 3 calculator into functions: write separate functions <code>add(float a, float b)</code>, <code>subtract()</code>, <code>multiply()</code>, and <code>divide()</code>. The main function should handle input and call the appropriate function. Keep division-by-zero protection.`
+  },
+  {
+    day: 7,
+    category: "Data Structures",
+    title: "Arrays —",
+    highlight: "Lists of Data",
+    desc: "Store multiple values of the same type in a single variable. The foundation of nearly every data structure.",
+    tag: "beginner",
+    theory: [
+      { text: "An array is a fixed-size sequence of same-type elements: <code>int scores[5] = {90, 85, 78, 92, 88};</code>" },
+      { text: "Array indices start at <code>0</code>. The last element is at index <code>size - 1</code>. Accessing out-of-bounds is undefined behavior (dangerous!)." },
+      { text: "Arrays are passed to functions as pointers — the function receives the memory address of the first element, not a copy." },
+      { text: "C doesn't have a built-in length for arrays. You typically pass the size as a separate parameter, or use <code>sizeof(arr)/sizeof(arr[0])</code>." },
+    ],
+    code: `<span class="inc">#include &lt;stdio.h&gt;</span>
+
+<span class="type">int</span> <span class="fn">main</span>() {
+    <span class="type">int</span> scores[<span class="num">5</span>] <span class="op">=</span> {<span class="num">90</span>, <span class="num">85</span>, <span class="num">78</span>, <span class="num">92</span>, <span class="num">88</span>};
+    <span class="type">int</span> sum <span class="op">=</span> <span class="num">0</span>;
+
+    <span class="kw">for</span> (<span class="type">int</span> i <span class="op">=</span> <span class="num">0</span>; i <span class="op">&lt;</span> <span class="num">5</span>; i<span class="op">++</span>) {
+        sum <span class="op">+=</span> scores[i];
+        <span class="fn">printf</span>(<span class="str">"scores[%d] = %d\\n"</span>, i, scores[i]);
+    }
+
+    <span class="fn">printf</span>(<span class="str">"Average: %.1f\\n"</span>, (<span class="type">float</span>)sum <span class="op">/</span> <span class="num">5</span>);
+    <span class="kw">return</span> <span class="num">0</span>;
+}`,
+    codeRaw: `#include <stdio.h>\n\nint main() {\n    int scores[5] = {90, 85, 78, 92, 88};\n    int sum = 0;\n    for (int i = 0; i < 5; i++) {\n        sum += scores[i];\n        printf("scores[%d] = %d\\n", i, scores[i]);\n    }\n    printf("Average: %.1f\\n", (float)sum / 5);\n    return 0;\n}`,
+    challenge: `Ask the user to enter <strong>5 temperatures</strong> (floats) for the week. Store them in an array. Then print: the average temperature, the highest, and the lowest. Bonus: count how many days were above average.`
+  },
+  {
+    day: 8,
+    category: "Data Structures",
+    title: "Strings —",
+    highlight: "char arrays",
+    desc: "In C, strings are just arrays of characters ending with a null terminator '\\0'. No String class, no magic.",
+    tag: "beginner",
+    theory: [
+      { text: "A C string is a <code>char</code> array ending in <code>'\\0'</code>. <code>\"hello\"</code> is stored as <code>{'h','e','l','l','o','\\0'}</code> — 6 chars, not 5." },
+      { text: "<code>#include &lt;string.h&gt;</code> gives you tools: <code>strlen()</code>, <code>strcpy()</code>, <code>strcmp()</code>, <code>strcat()</code>." },
+      { text: "Never use <code>=</code> to copy strings. Use <code>strcpy(dest, src)</code>. Using <code>=</code> just copies the pointer, not the data." },
+      { text: "<code>strcmp(a, b)</code> returns 0 if equal, negative if a < b, positive if a > b. Use it instead of <code>==</code> for string comparison." },
+    ],
+    code: `<span class="inc">#include &lt;stdio.h&gt;</span>
+<span class="inc">#include &lt;string.h&gt;</span>
+
+<span class="type">int</span> <span class="fn">main</span>() {
+    <span class="type">char</span> first[<span class="num">20</span>] <span class="op">=</span> <span class="str">"Karan"</span>;
+    <span class="type">char</span> last[<span class="num">20</span>]  <span class="op">=</span> <span class="str">"Dev"</span>;
+    <span class="type">char</span> full[<span class="num">50</span>];
+
+    <span class="fn">strcpy</span>(full, first);
+    <span class="fn">strcat</span>(full, <span class="str">" "</span>);
+    <span class="fn">strcat</span>(full, last);
+
+    <span class="fn">printf</span>(<span class="str">"Full name: %s\\n"</span>, full);
+    <span class="fn">printf</span>(<span class="str">"Length: %lu\\n"</span>, <span class="fn">strlen</span>(full));
+
+    <span class="kw">if</span> (<span class="fn">strcmp</span>(first, <span class="str">"Karan"</span>) <span class="op">==</span> <span class="num">0</span>) {
+        <span class="fn">printf</span>(<span class="str">"Name matches!\\n"</span>);
+    }
+
+    <span class="kw">return</span> <span class="num">0</span>;
+}`,
+    codeRaw: `#include <stdio.h>\n#include <string.h>\n\nint main() {\n    char first[20] = "Karan";\n    char last[20] = "Dev";\n    char full[50];\n    strcpy(full, first);\n    strcat(full, " ");\n    strcat(full, last);\n    printf("Full name: %s\\n", full);\n    printf("Length: %lu\\n", strlen(full));\n    if (strcmp(first, "Karan") == 0) {\n        printf("Name matches!\\n");\n    }\n    return 0;\n}`,
+    challenge: `Write a program that reads a word from the user and: (1) prints its length, (2) prints it in reverse character by character, (3) counts how many vowels are in it. Use a loop and string indexing — don't use any built-in reverse function.`
+  },
+  {
+    day: 9,
+    category: "Memory",
+    title: "Pointers —",
+    highlight: "The Address",
+    desc: "The most important (and feared) topic in C. Pointers store memory addresses. Master this and C starts to click.",
+    tag: "intermediate",
+    theory: [
+      { text: "Every variable lives at a memory address. <code>&x</code> gives you the address of <code>x</code>. A pointer stores that address: <code>int *p = &x;</code>" },
+      { text: "Dereferencing: <code>*p</code> gives you the value at the address stored in <code>p</code>. You can also assign through it: <code>*p = 99;</code>" },
+      { text: "This is how C achieves pass-by-reference — pass a pointer to a function, and the function can modify the original variable." },
+      { text: "A pointer has a type (<code>int*</code>, <code>float*</code>, <code>char*</code>) — this tells C how many bytes to read when dereferencing." },
+    ],
+    code: `<span class="inc">#include &lt;stdio.h&gt;</span>
+
+<span class="type">void</span> <span class="fn">doubleIt</span>(<span class="type">int</span> <span class="op">*</span>n) {
+    <span class="op">*</span>n <span class="op">=</span> <span class="op">*</span>n <span class="op">*</span> <span class="num">2</span>;  <span class="cmt">// modify original via pointer</span>
+}
+
+<span class="type">int</span> <span class="fn">main</span>() {
+    <span class="type">int</span> x <span class="op">=</span> <span class="num">10</span>;
+    <span class="type">int</span> <span class="op">*</span>p <span class="op">=</span> <span class="op">&</span>x;
+
+    <span class="fn">printf</span>(<span class="str">"Value: %d\\n"</span>, x);
+    <span class="fn">printf</span>(<span class="str">"Address: %p\\n"</span>, (<span class="type">void</span><span class="op">*</span>)p);
+
+    <span class="fn">doubleIt</span>(<span class="op">&</span>x);
+    <span class="fn">printf</span>(<span class="str">"After doubling: %d\\n"</span>, x);
+
+    <span class="kw">return</span> <span class="num">0</span>;
+}`,
+    codeRaw: `#include <stdio.h>\n\nvoid doubleIt(int *n) {\n    *n = *n * 2;\n}\n\nint main() {\n    int x = 10;\n    int *p = &x;\n    printf("Value: %d\\n", x);\n    printf("Address: %p\\n", (void*)p);\n    doubleIt(&x);\n    printf("After doubling: %d\\n", x);\n    return 0;\n}`,
+    challenge: `Write a function <code>swap(int *a, int *b)</code> that swaps the values of two integers using pointers. In main, declare two integers, print them before and after calling swap. This is a classic pointer exercise — no temp variable shortcut, do it properly with a temporary variable inside the function.`
+  },
+  {
+    day: 10,
+    category: "Memory",
+    title: "Structs —",
+    highlight: "Custom Types",
+    desc: "Group related data under one name. Structs are how you model real-world entities in C.",
+    tag: "intermediate",
+    theory: [
+      { text: "A <code>struct</code> groups variables of different types under one name. Like a class in other languages, but data-only (no methods)." },
+      { text: "Access members with the dot operator: <code>p.name</code>, <code>p.age</code>. With a pointer to a struct, use arrow: <code>ptr->name</code>." },
+      { text: "<code>typedef struct { ... } TypeName;</code> lets you use <code>TypeName</code> directly without writing <code>struct TypeName</code> every time." },
+      { text: "Structs are passed by value to functions by default. Pass a pointer (<code>struct Person *p</code>) to avoid copying and to allow modification." },
+    ],
+    code: `<span class="inc">#include &lt;stdio.h&gt;</span>
+<span class="inc">#include &lt;string.h&gt;</span>
+
+<span class="kw">typedef struct</span> {
+    <span class="type">char</span>  name[<span class="num">50</span>];
+    <span class="type">int</span>   age;
+    <span class="type">float</span> height;
+} <span class="type">Person</span>;
+
+<span class="type">void</span> <span class="fn">printPerson</span>(<span class="type">Person</span> <span class="op">*</span>p) {
+    <span class="fn">printf</span>(<span class="str">"%s | Age: %d | Height: %.1f cm\\n"</span>,
+           p<span class="op">-></span>name, p<span class="op">-></span>age, p<span class="op">-></span>height);
+}
+
+<span class="type">int</span> <span class="fn">main</span>() {
+    <span class="type">Person</span> p1;
+    <span class="fn">strcpy</span>(p1.name, <span class="str">"Karan"</span>);
+    p1.age    <span class="op">=</span> <span class="num">25</span>;
+    p1.height <span class="op">=</span> <span class="num">175.5</span>;
+
+    <span class="fn">printPerson</span>(<span class="op">&</span>p1);
+    <span class="kw">return</span> <span class="num">0</span>;
+}`,
+    codeRaw: `#include <stdio.h>\n#include <string.h>\n\ntypedef struct {\n    char name[50];\n    int age;\n    float height;\n} Person;\n\nvoid printPerson(Person *p) {\n    printf("%s | Age: %d | Height: %.1f cm\\n", p->name, p->age, p->height);\n}\n\nint main() {\n    Person p1;\n    strcpy(p1.name, "Karan");\n    p1.age = 25;\n    p1.height = 175.5;\n    printPerson(&p1);\n    return 0;\n}`,
+    challenge: `Create a <code>Student</code> struct with fields: name, roll number (int), and marks for 3 subjects (float array). Write a function that takes a Student and prints their name and average marks. In main, create an array of 3 students, fill them in, and print each one.`
+  }
+];
+
+// fill remaining days with placeholder
+for (let d = 11; d <= 30; d++) {
+  const topics = [
+    "Dynamic Memory (malloc/free)", "File I/O", "Pointers to Pointers", "Enums & switch",
+    "Recursion", "Linked Lists", "2D Arrays", "Command Line Args",
+    "Bit Manipulation", "Preprocessor Macros", "Function Pointers", "Memory Layout",
+    "Stack vs Heap", "Error Handling", "Header Files", "Makefile Basics",
+    "Sorting Arrays", "Binary Search", "Stacks (with arrays)", "Final Project"
+  ];
+  CURRICULUM.push({
+    day: d,
+    category: "Advanced",
+    title: topics[d - 11] || `Day ${d}`,
+    highlight: "",
+    desc: "Coming soon — unlock by completing previous days.",
+    tag: "intermediate",
+    theory: [],
+    code: "",
+    codeRaw: "",
+    challenge: "",
+    locked: true
+  });
+}
+
+// State
+let state = {
+  currentDay: 1,
+  completedDays: [],
+  streak: 0
+};
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('c_daily_state');
+    if (saved) state = JSON.parse(saved);
+  } catch(e) {}
+}
+
+function saveState() {
+  try { localStorage.setItem('c_daily_state', JSON.stringify(state)); } catch(e) {}
+}
+
+function init() {
+  loadState();
+  buildDayGrid();
+  renderDay(state.currentDay);
+  document.getElementById('streakNum').textContent = state.streak;
+}
+
+function buildDayGrid() {
+  const grid = document.getElementById('dayGrid');
+  grid.innerHTML = '';
+  for (let d = 1; d <= 30; d++) {
+    const pill = document.createElement('div');
+    pill.className = 'day-pill' + (d === state.currentDay ? ' active' : '') + (state.completedDays.includes(d) ? ' done' : '');
+    pill.innerHTML = `<span>${String(d).padStart(2,'0')}</span>${state.completedDays.includes(d) ? '<span class="check">✓</span>' : ''}`;
+    pill.onclick = () => selectDay(d);
+    grid.appendChild(pill);
+  }
+}
+
+function selectDay(d) {
+  state.currentDay = d;
+  saveState();
+  renderDay(d);
+  buildDayGrid();
+  document.getElementById('feedbackBox').className = 'feedback-box';
+  document.getElementById('answerArea').value = '';
+}
+
+function renderDay(d) {
+  const data = CURRICULUM[d - 1];
+  if (!data) return;
+
+  const pct = Math.round((d / 30) * 100);
+  document.getElementById('dayLabel').textContent = `Day ${String(d).padStart(2,'0')} · ${data.category}`;
+  document.getElementById('conceptTitle').innerHTML = `${data.title}<br><span class="highlight">${data.highlight}</span>`;
+  document.getElementById('conceptDesc').textContent = data.desc;
+  document.getElementById('currentDayNum').textContent = d;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+
+  if (data.locked) {
+    document.getElementById('theoryBody').innerHTML = `<p style="color:var(--dim);font-size:14px;">🔒 Complete the previous days to unlock this concept.</p>`;
+    document.getElementById('codeBlock').innerHTML = `<span style="color:var(--muted)">// unlock this day by completing earlier lessons</span>`;
+    document.getElementById('challengeText').innerHTML = `Complete Day ${d - 1} first.`;
+    return;
+  }
+
+  // Theory
+  const theoryHtml = data.theory.map((t, i) => `
+    <div class="concept-point">
+      <div class="concept-num">${i + 1}</div>
+      <div class="concept-text">${t.text}</div>
+    </div>
+  `).join('');
+  document.getElementById('theoryBody').innerHTML =
+    `<span class="tag tag-${data.tag}">${data.tag}</span><br><br>` + theoryHtml;
+
+  // Code
+  document.getElementById('codeBlock').innerHTML =
+    `<button class="copy-btn" onclick="copyCode()">COPY</button>${data.code}`;
+
+  // Challenge
+  document.getElementById('challengeText').innerHTML = data.challenge;
+}
+
+async function checkAnswer() {
+  const answer = document.getElementById('answerArea').value.trim();
+  const dayData = CURRICULUM[state.currentDay - 1];
+  const fb = document.getElementById('feedbackBox');
+
+  if (!answer) {
+    fb.className = 'feedback-box info show';
+    fb.innerHTML = '⚠️ Paste your code or describe your approach first.';
+    return;
+  }
+
+  fb.className = 'feedback-box loading show';
+  fb.innerHTML = '<span class="thinking">Reviewing your code</span>';
+
+  try {
+    const prompt = `You are a strict but encouraging C programming tutor. 
+
+Day ${dayData.day} topic: "${dayData.title} ${dayData.highlight}"
+Challenge: ${dayData.challenge.replace(/<[^>]*>/g, '')}
+
+Student's submission:
+\`\`\`c
+${answer}
+\`\`\`
+
+Review this submission. Be concise (max 150 words). 
+1. Is it correct for the challenge? (yes/partial/no)
+2. Point out bugs or improvements if any
+3. Highlight one thing they did well
+4. If incorrect, give one specific hint (not the full solution)
+
+Use plain text, no markdown. Start with ✅ CORRECT, ⚠️ PARTIAL, or ❌ INCORRECT on the first line.`;
+
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 300,
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    const text = data.content?.[0]?.text || "Could not get feedback.";
+
+    const isCorrect = text.startsWith("✅");
+    const isPartial = text.startsWith("⚠️");
+
+    fb.className = `feedback-box ${isCorrect ? 'success' : isPartial ? 'info' : 'error'} show`;
+    fb.innerHTML = text.replace(/\n/g, '<br>');
+
+  } catch(e) {
+    fb.className = 'feedback-box error show';
+    fb.innerHTML = '❌ Could not connect to review API. Try again.';
+  }
+}
+
+async function getHint() {
+  const dayData = CURRICULUM[state.currentDay - 1];
+  const fb = document.getElementById('feedbackBox');
+
+  fb.className = 'feedback-box loading show';
+  fb.innerHTML = '<span class="thinking">Generating hint</span>';
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 200,
+        messages: [{
+          role: "user",
+          content: `Give a SHORT Socratic hint (2-3 sentences, no code) for this C challenge:
+Day ${dayData.day}: ${dayData.title} ${dayData.highlight}
+Challenge: ${dayData.challenge.replace(/<[^>]*>/g, '')}
+Don't give the answer. Push them to think. Plain text only.`
+        }]
+      })
+    });
+    const data = await res.json();
+    fb.className = 'feedback-box info show';
+    fb.innerHTML = '💡 ' + (data.content?.[0]?.text || "Think about what the concept teaches you.");
+  } catch(e) {
+    fb.className = 'feedback-box error show';
+    fb.innerHTML = 'Could not load hint.';
+  }
+}
+
+function markDone() {
+  const d = state.currentDay;
+  if (!state.completedDays.includes(d)) {
+    state.completedDays.push(d);
+    state.streak++;
+    document.getElementById('streakNum').textContent = state.streak;
+  }
+  saveState();
+  buildDayGrid();
+
+  const fb = document.getElementById('feedbackBox');
+  fb.className = 'feedback-box success show';
+  fb.innerHTML = `✅ Day ${d} marked complete! Come back tomorrow for Day ${d + 1}: <strong>${CURRICULUM[d]?.title || ''} ${CURRICULUM[d]?.highlight || ''}</strong>`;
+
+  if (d < 30) setTimeout(() => selectDay(d + 1), 1800);
+}
+
+function copyCode() {
+  const dayData = CURRICULUM[state.currentDay - 1];
+  navigator.clipboard.writeText(dayData.codeRaw || '').then(() => {
+    const btn = document.querySelector('.copy-btn');
+    if (btn) { btn.textContent = 'COPIED!'; setTimeout(() => btn.textContent = 'COPY', 2000); }
+  });
+}
+
+init();
+</script>
+</body>
+</html>
+
